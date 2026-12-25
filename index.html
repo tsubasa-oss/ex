@@ -1,0 +1,1013 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>EXレイド用ツール</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  :root{
+    --bg:#070b12; --bg2:#0b1220; --panel:#101a2b; --panel2:#0d1626;
+    --line:#22344f; --line2:#2e4a6e;
+    --ink:#eaf2fb; --sub:#9db4cc; --dim:#6d84a0;
+    --wind:#3ee6a8; --cyan:#35d3f4; --amber:#ffb43a; --pink:#ff5d8f; --red:#ff6b6b;
+    --cut: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  }
+  html{ background:var(--bg); overflow-x:clip; }
+  body{
+    margin:0; color:var(--ink); overflow-x:clip;
+    font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+    background:
+      radial-gradient(900px 420px at 85% -10%, rgba(255,180,58,.10), transparent 60%),
+      radial-gradient(800px 500px at -10% 0%, rgba(53,211,244,.12), transparent 55%),
+      linear-gradient(180deg,var(--bg2),var(--bg) 420px);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    min-height:100vh;
+  }
+  button{ font-family:inherit; color:inherit; cursor:pointer; min-height:2.25rem; }
+  .wrap{ max-width:1080px; margin:0 auto; padding:14px 14px 40px; }
+  .lead{ margin:2px 0 14px; color:var(--sub); font-size:14px; line-height:1.7; font-weight:700; }
+  .lead b{ color:var(--ink); }
+  .panel{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel2);
+    border:1px solid var(--line); clip-path:var(--cut);
+    padding:12px 14px; margin-bottom:14px;
+  }
+  .panel h2{
+    margin:0 0 10px; font-size:15px; font-weight:900; letter-spacing:.04em;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  }
+  .step{
+    font-family:"Barlow Condensed",sans-serif; font-size:12px; font-weight:700; letter-spacing:.14em;
+    color:#1a1206; background:linear-gradient(90deg,var(--amber),#ffd27a);
+    padding:3px 9px; clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  }
+  .panel h2 .hint{ font-size:12px; color:var(--dim); font-weight:700; }
+  .boss-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .boss{
+    text-align:left; border:1px solid var(--line2); background:#0a1424;
+    padding:10px 12px 11px; clip-path:var(--cut); position:relative; min-height:96px;
+    transition:border-color .15s, background .15s, transform .1s;
+  }
+  .boss:active{ transform:scale(.98); }
+  .boss .btop{ display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+  .boss .month{
+    font-family:"Barlow Condensed",sans-serif; font-size:14px; font-weight:700; letter-spacing:.08em;
+    color:var(--dim);
+  }
+  .boss .weak{
+    display:inline-block; font-size:11.5px; font-weight:900; padding:2px 8px;
+    color:#06121f; clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);
+    white-space:nowrap;
+  }
+  .boss .bname{ display:block; font-size:15.5px; font-weight:900; line-height:1.35; word-break:break-all; }
+  .boss .bmeta{ display:block; margin-top:5px; font-size:11.5px; color:var(--sub); font-weight:700; line-height:1.5; }
+  .boss[aria-pressed="true"]{ border-color:var(--amber); background:linear-gradient(180deg,rgba(255,180,58,.14),rgba(255,180,58,.03)),#0d1830; }
+  .boss[aria-pressed="true"] .month{ color:var(--amber); }
+  .boss[aria-pressed="true"]::after{
+    content:"選択中"; position:absolute; bottom:9px; right:12px;
+    font-size:11px; font-weight:900; color:var(--amber); letter-spacing:.08em;
+  }
+  .boss-note{ margin:10px 0 0; font-size:12px; color:var(--dim); font-weight:700; line-height:1.7; }
+  @media (max-width:860px){ .boss-grid{ grid-template-columns:repeat(3,1fr); } }
+  .seg{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .seg button{
+    border:1px solid var(--line2); background:#0a1424; color:var(--sub);
+    padding:8px 14px; font-size:14px; font-weight:900;
+    clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  }
+  .seg button[aria-pressed="true"][data-mode="notOwned"]{ background:var(--red); border-color:var(--red); color:#2a0606; }
+  .seg button[aria-pressed="true"][data-mode="notRaised"]{ background:var(--amber); border-color:var(--amber); color:#2a1a02; }
+  .seg .clear{ margin-left:auto; color:var(--dim); font-weight:700; }
+  .search{
+    width:100%; padding:10px 12px; margin-bottom:10px; font-size:15px; font-family:inherit;
+    color:var(--ink); background:#081120; border:1px solid var(--line2); border-radius:4px;
+  }
+  .search::placeholder{ color:var(--dim); }
+  .char-grid{ display:flex; flex-wrap:wrap; gap:7px; max-height:264px; overflow-y:auto; padding:2px; }
+  .cchip{
+    border:1px solid var(--line2); background:#0a1424; color:var(--ink);
+    padding:7px 10px 7px 8px; font-size:13px; font-weight:700; border-radius:4px;
+    display:inline-flex; align-items:center; gap:6px; min-height:36px;
+  }
+  .cchip .dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+  .cchip .cnt{ font-size:11px; color:var(--dim); font-weight:700; }
+  .cchip.is-notOwned{ background:rgba(255,107,107,.18); border-color:var(--red); color:#ffd7d7; }
+  .cchip.is-notRaised{ background:rgba(255,180,58,.16); border-color:var(--amber); color:#ffe3b0; }
+  .cchip .mark{ font-size:11px; font-weight:900; }
+  .cchip.is-notOwned .mark{ color:var(--red); }
+  .cchip.is-notRaised .mark{ color:var(--amber); }
+  .sel-summary{ margin-top:11px; display:grid; gap:6px; font-size:13px; font-weight:700; line-height:1.6; }
+  .sel-summary .row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sel-summary .lab{ flex:none; font-size:12px; font-weight:900; padding:1px 7px; border-radius:3px; }
+  .lab.no{ background:rgba(255,107,107,.2); color:#ffb3b3; }
+  .lab.nr{ background:rgba(255,180,58,.2); color:#ffd27a; }
+  .sel-summary .none{ color:var(--dim); }
+  .sel-summary button{
+    border:1px solid var(--line2); background:#0a1424; border-radius:999px;
+    padding:3px 10px; font-size:12.5px; font-weight:700; min-height:36px;
+  }
+  .result-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:18px 0 10px; }
+  .result-head h2{ margin:0; font-size:18px; font-weight:900; }
+  .result-head p{ margin:0; font-size:12.5px; color:var(--dim); font-weight:700; line-height:1.6; }
+  .set{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+    border:1px solid var(--line); clip-path:var(--cut);
+    padding:12px 14px 14px; margin-bottom:14px;
+  }
+  .set.first{ border-color:#7a5a1e; }
+  .set-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .set-rank{
+    font-family:"Barlow Condensed",sans-serif; font-size:15px; font-weight:700; letter-spacing:.12em;
+    padding:4px 12px; color:#1a1206; background:linear-gradient(90deg,var(--amber),#ffd27a);
+    clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  }
+  .set:not(.first) .set-rank{ background:#22344f; color:var(--sub); }
+  .set-head .fill{ font-size:13px; font-weight:900; color:var(--sub); }
+  .set-head .fill b{ color:var(--ink); }
+  .set-head .fill .short{ color:var(--amber); }
+  .copy-btn{
+    margin-left:auto; border:1px solid var(--line2); background:#0a1424; color:var(--sub);
+    padding:7px 14px; font-size:13px; font-weight:900; border-radius:4px;
+  }
+  .copy-btn.done{ color:var(--wind); border-color:var(--wind); }
+  .squad{ padding:9px 0; border-top:1px solid var(--line); }
+  .squad-head{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px; }
+  .squad-no{
+    font-family:"Barlow Condensed",sans-serif; font-size:13px; font-weight:700; letter-spacing:.14em;
+    color:var(--cyan);
+  }
+  .squad-name{ font-size:13.5px; font-weight:900; }
+  .badge{ font-size:11px; font-weight:900; padding:2px 7px; border-radius:3px; background:#1a2c47; color:var(--sub); }
+  .badge.idx{ background:rgba(62,230,168,.16); color:var(--wind); }
+  .badge.sub{ background:rgba(53,211,244,.16); color:var(--cyan); }
+  .badge.nr{ background:rgba(255,180,58,.18); color:var(--amber); }
+  .tiles{ display:grid; grid-template-columns:repeat(5,1fr); gap:7px; }
+  .tile{
+    border:1px solid var(--line2); border-top:3px solid var(--tc,#8a9bb0);
+    background:linear-gradient(180deg,rgba(255,255,255,.04),transparent),#0a1424;
+    padding:7px 7px 8px; min-height:74px; position:relative; overflow:hidden;
+  }
+  .tile .pos{
+    font-family:"Barlow Condensed",sans-serif; font-size:12px; font-weight:700; color:var(--dim);
+    display:flex; justify-content:space-between; gap:4px;
+  }
+  .tile .burst{ color:var(--sub); letter-spacing:.05em; }
+  .tile .cname{ margin-top:3px; font-size:13px; font-weight:900; line-height:1.35; word-break:break-all; }
+  .tile .cname .sub-name{ display:block; font-size:11px; color:var(--sub); font-weight:700; }
+  .tile .note{ margin-top:4px; font-size:10.5px; font-weight:900; color:var(--amber); line-height:1.4; }
+  .tile .flag{ position:absolute; top:0; right:0; font-size:10px; font-weight:900; padding:2px 6px; }
+  .tile.is-sub .flag{ background:var(--cyan); color:#04222e; }
+  .tile.is-nr{ background:repeating-linear-gradient(45deg,rgba(255,180,58,.07) 0 8px,transparent 8px 16px),#0a1424; }
+  .tile.is-nr .flag{ background:var(--amber); color:#2a1a02; }
+  .squad.empty{
+    border:1px dashed var(--line2);
+    padding:12px; margin-top:9px; color:var(--dim); font-size:13px; font-weight:700; line-height:1.6;
+    background:rgba(255,255,255,.015);
+  }
+  .squad.empty b{ color:var(--sub); }
+  .set-notes{ margin:10px 0 0; padding:9px 11px; background:rgba(255,180,58,.07); border:1px solid rgba(255,180,58,.3); font-size:12.5px; font-weight:700; line-height:1.7; color:#ffe3b0; }
+  .empty-result{
+    border:1px dashed var(--line2); padding:18px 14px; color:var(--sub);
+    font-size:14px; font-weight:700; line-height:1.8; background:var(--panel2);
+  }
+  .foot{ margin-top:16px; color:var(--dim); font-size:12.5px; font-weight:700; line-height:1.8; }
+  .cchip.is-hit{ background:linear-gradient(90deg,var(--amber),#ffd27a); border-color:var(--amber); color:#2a1a02; }
+  .cchip.is-hit .cnt{ color:#6b4a08; }
+  .finder-note{ margin:10px 0 0; font-size:12.5px; color:var(--sub); font-weight:700; line-height:1.7; }
+  .finder-note b{ color:var(--amber); }
+  .top5{ display:grid; gap:12px; margin-top:12px; }
+  .player{
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),var(--panel);
+    border:1px solid var(--line); clip-path:var(--cut); padding:12px 14px 14px;
+  }
+  .player.first{ border-color:#7a5a1e; }
+  .player-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .player-rank{
+    font-family:"Barlow Condensed",sans-serif; font-size:16px; font-weight:700; letter-spacing:.1em;
+    padding:4px 12px; color:#1a1206; background:linear-gradient(90deg,var(--amber),#ffd27a);
+    clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%);
+  }
+  .player:not(.first) .player-rank{ background:#22344f; color:var(--sub); }
+  .player-name{ font-size:17px; font-weight:900; }
+  .player-score{ margin-left:auto; text-align:right; font-weight:900; line-height:1.35; }
+  .player-score .oku{ font-size:17px; color:var(--amber); }
+  .player-score .full{ display:block; font-size:11.5px; color:var(--dim); font-weight:700; }
+  .pt-unknown{
+    margin-top:10px; border:1px dashed var(--line2); padding:11px 12px;
+    color:var(--sub); font-size:13px; font-weight:700; line-height:1.7; background:rgba(255,255,255,.015);
+  }
+  .pt-unknown b{ color:var(--amber); }
+  .squad-score{ font-size:13px; font-weight:900; color:var(--amber); }
+  .tile.is-hit{ outline:2px solid var(--amber); outline-offset:-2px; background:linear-gradient(180deg,rgba(255,180,58,.18),transparent),#0d1830; }
+  .tile.is-hit .flag{ background:var(--amber); color:#2a1a02; }
+  .tile.is-uncertain{ outline:1px dashed var(--pink); outline-offset:-1px; }
+  .tile.is-uncertain .flag{ background:var(--pink); color:#2a0612; }
+  .ref-head{ margin:16px 0 0; font-size:14px; font-weight:900; color:var(--sub); }
+  .record-note{ margin-top:10px; font-size:12.5px; font-weight:700; line-height:1.7; color:var(--sub); }
+  .record-note b{ color:var(--amber); }
+  .finder-empty{ margin-top:12px; border:1px dashed var(--line2); padding:16px 14px; color:var(--sub); font-size:14px; font-weight:700; line-height:1.8; background:var(--panel2); }
+  @media (max-width:560px){
+    .tiles{ gap:5px; }
+    .tile{ padding:6px 5px 7px; min-height:70px; }
+    .tile .cname{ font-size:11.5px; }
+    .tile .cname .sub-name{ font-size:10px; }
+    .tile .pos{ font-size:11px; }
+    .boss-grid{ grid-template-columns:repeat(2,1fr); gap:8px; }
+    .boss{ padding:9px 10px 10px; min-height:92px; }
+    .boss .bname{ font-size:14px; }
+    .seg .clear{ margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="lead"><b>12月ノスタルジア</b>だけ、<b>全体TOP5人</b>（つばさ／音の絆創膏／りゅうにゃん／はるか／SORA）のスコアと入手できているPT、参考記録を表示します。<b>12月以外は、いったん参考PTなし</b>です。下部にはノスタルジア向けにキャラが重複しない5PTセット候補も出ます。</p>
+
+  <section class="panel" aria-labelledby="boss-h">
+    <h2 id="boss-h">ボスを選択<span class="hint">1年のソロレイドボス12体（予想）</span></h2>
+    <div class="boss-grid" id="bossGrid"></div>
+    <p class="boss-note">12体は今年のソロレイドボスからの予想です。正式発表後に確定し、ボス固有のギミックも反映します。参考PTを表示するのは12月ノスタルジアだけで、12月以外はいったん参考PTなしです。</p>
+  </section>
+
+  <section class="panel" aria-labelledby="finder-h">
+    <h2 id="finder-h">おすすめPT<span class="hint">ボス選択だけで表示</span></h2>
+    <p class="finder-note" id="finderNote" style="margin-top:0"></p>
+    <div id="finderResults"></div>
+  </section>
+
+  <div class="result-head">
+    <h2 id="resultTitle">おすすめ編成</h2>
+    <p id="resultDesc">登録編成の優先順位（指数がある編成は指数）をもとに、キャラが重複しない組み合わせの中で合計が最も高くなる順です。代替キャラ入りの編成も候補に入ります。</p>
+  </div>
+  <div id="results"></div>
+
+  <p class="foot">ノスタルジアTOP5は投稿分18人の全体順位です。戦闘履歴PTは1〜4位（つばさ／音の絆創膏／りゅうにゃん／はるか）と参考記録のゼザ・SOLまで入手済みで、5位SORAはPT未入手のためスコアだけを表示し、編成は推測で作っていません。SOL SQUAD4はドレイク：グレイトヴィラン／ルージュ／ラプラス：アルティメットヒーロー／トリナ／ブレッディ：サンタシュトーレンで確定し、「要確認」は残っていません。12月以外はEXレイドの参考になるため、いったん参考PTなしにしています。マリアン：クイーンは衣装違い（通常衣装／茶髪メイド衣装）も同じキャラとして表示しています。キリは旧キリではなく、すべてキリ：ブラインドルドルフ（クリスマスキリ／新しいキリ）として表示しています。</p>
+</div>
+
+<script>
+
+/* ================= データ ================= */
+var ELEM = {
+  wind:  { label:"風圧", color:"#2fbf71", hue:145 },
+  iron:  { label:"鉄甲", color:"#e8b93a", hue:45 },
+  fire:  { label:"灼熱", color:"#e83a3a", hue:4 },
+  elec:  { label:"電撃", color:"#a55eea", hue:272 },
+  water: { label:"水冷", color:"#3a8fe8", hue:212 },
+  unknown:{ label:"未確認", color:"#8a9bb0", hue:220 }
+};
+/* SSR全180体。形式: 名前,バースト,属性コード,武器
+   属性コード w=水冷 f=灼熱 i=鉄甲 v=風圧 e=電撃。画像は使わず、属性色のタイルに正式名を表示する。 */
+var SSR_RAW = {
+  "テトラ": "アリス,3,f,SR;ルドミラ,1,w,SMG;ボリューム,1,v,SMG;ノイズ,1,e,RL;シュガー,3,i,SG;アリア,2,w,MG;ドラー,2,v,SR;ミルク,1,w,SR;エクシア,1,e,SR;ノベル,2,i,SMG;メアリー,1,w,SG;プリム,1,i,SR;ヤン,1,f,RL;ルピー,2,i,AR;ユルハ,3,f,SR;フォルクヴァン,2,w,AR;クリスマスルピー,1,e,AR;バイパー,2,w,SG;ココア,1,f,SR;ソーダ,1,f,MG;ビスケット,2,e,RL;サクラ,1,f,SR;ライ,1,w,SMG;ブラン,2,v,AR;ノワール,3,v,SG;ロザンナ,1,e,MG;メアリー：ベイゴッデス,1,w,SR;ネロ,2,f,SMG;アニス：スパークリングサマー,3,e,SG;アニス：スター,1,e,RL;ミント,2,i,RL;プリカ,2,w,SR;モラン,1,e,AR;ルドミラ：ウィンターオーナー,3,w,MG;ミカ：スノーバディ,1,i,SMG;ルージュ,1,e,SR;クラスト,2,w,RL;ベロータ：パンプキンウィッチ,2,w,RL;ブレッディ：サンタシュトーレン,2,v,SR;アークレンジャー・ブラック,3,v,AR;ベルベット,2,v,SR;ミルク：ブルーミングバニー,3,i,SR;エード：エージェントバニー,2,i,SR;アリス：ワンダーランドバニー,1,w,SMG;エード,2,v,AR;ソーダ：トゥインクルバニー,3,i,SG;クレイ,2,e,SMG;サクラ：ブルーム・イン・サマー,3,v,AR;ブレッディ,3,w,SR;ベイ,2,f,RL;ルマニ,1,f,RL;ロザンナ：シックオーシャン,2,v,AR;レオナ,2,w,SG",
+  "エリシオン": "ブリッド,3,w,AR;プリバティ,3,w,AR;ソリン,1,i,SMG;ギロチン,3,e,MG;ポリ,2,w,SG;シグナル,2,f,SMG;ミランダ,1,f,SMG;ウンファ,2,f,SR;エマ,1,f,MG;ヘルム,3,w,SR;ディーゼル,2,v,MG;ベスティー,3,w,RL;メイデン,3,e,SG;D,3,v,SMG;ネオン：ブルーオーシャン,3,w,MG;マスト,2,e,SMG;ヘルム：アクアマリン,2,i,AR;マルチャーナ,2,i,SG;キリ,3,v,RL;ラピ：レッドフード,3,f,MG;マスト：ロマンチックメイド,2,w,MG;アンカー：イノセントメイド,2,w,RL;D：キラーワイフ,1,f,SR;メイデン：アイスローズ,3,e,RL;キリ：ブラインドルドルフ,3,v,MG;スカイ,1,i,SR;マルチャーナ：マリンスタディ,3,i,AR;アビスタ,1,e,MG;アルカナ：フォーチュンメイト,2,f,SG;E.H.,3,v,SMG;ディーゼル：ウィンタースイーツ,3,f,RL;ブリッド：サイレントトラック,2,f,SG;レーベル,1,i,AR;ソリン：フロストチケット,1,w,SG;デルタ・ニンジャシーフ,2,w,MG;ウンファ：タクティカル・アップ,2,f,SR;ベスティー：タクティカル・アップ,3,f,RL;ソラ,1,v,RL;K,3,e,SMG;アルカナ,2,e,RL;ギロチン：ウィンタースレイヤー,3,w,AR;エマ：タクティカル・アップ,1,f,MG;ツバイ,1,e,SG;プリバティ：アンカインド・メイド,3,e,SG;ファントム,3,w,AR",
+  "ミシリス": "ドレイク,3,f,SG;リター,1,i,SMG;アドミ,2,v,SR;ペッパー,1,v,SG;ユニ,2,f,RL;センチ,2,i,RL;ジュリア,3,i,AR;エピネル,3,v,SMG;クロウ,3,f,SMG;マクスウェル,3,i,SR;ラプラス,3,i,RL;エヌ：ミラクルフェアリー,2,v,RL;ジャッカル,1,i,RL;シン,2,e,AR;ギルティ,2,v,SG;クエンシー,2,e,SMG;ナガ,2,e,SG;ティア,1,i,RL;フローラ,2,e,MG;トーブ,1,w,AR;ミハラ：ボンディングチェーン,3,f,MG;アイン,3,e,SR;トリナ,2,e,RL;マナ,3,v,AR;ラプラス：アルティメットヒーロー,3,v,RL;ギルティ：マイティバニー,3,w,SR;シン：スウィフトバニー,3,w,SR;ドレイク：グレイトヴィラン,3,v,SG;シラツル,2,w,SR;ネオン：ビジョン・アイ,3,e,RL;エレグ：ブーム・アンド・ショック,3,w,MG;エレグ,2,e,MG;クエンシー：エスケープクイーン,3,w,SMG;トロニー,3,f,SR;マクスウェル：オーディナリーメカニック,2,v,SR;モリー,2,v,AR",
+  "アブノーマル": "パワー,3,f,RL;マキマ,2,w,SMG;2B,3,f,AR;A2,3,f,RL;天城雪子,3,f,MG;クイーン(新島真),3,f,SG;井ノ上たきな,2,i,SR;錦木千束,3,i,SMG;ジル・バレンタイン,3,e,AR;エイダ・ウォン,3,e,RL;アヤナミレイ(仮称),3,v,AR;イヴ,3,i,AR;エミリア,3,w,RL;レイヴン,3,i,RL;綾波レイ,3,f,MG;レム,2,w,MG;式波・アスカ・ラングレー：WILLE,3,v,MG;真希波・マリ・イラストリアス,2,e,SR;式波・アスカ・ラングレー,3,f,AR",
+  "ピルグリム": "紅蓮,2,e,RL;スノーホワイト,3,i,SR;ハラン,3,e,SR;ラプンツェル,1,i,RL;ノア,2,v,RL;イサベル,3,e,SG;モダニア,3,f,MG;ニヒリスター,2,f,SR;ドロシー,1,w,AR;クラウン,2,i,MG;マリアン：クイーン,3,f,MG;紅蓮：神殺,3,f,AR;スノーホワイト：ヘビーアームズ,3,w,SR;シンデレラ：クリスタルウェーブ,3,i,MG;セイレーン,1,v,SMG;ナユタ,2,v,SMG;レッドフード,3,i,SR;シンデレラ,3,e,RL;グレイブ,2,f,AR;キロ,3,f,MG;紅蓮：ブラックシャドウ,3,v,RL;リバーレリオ,3,v,SR;チャイム,2,i,SMG;ラプンツェル：サンクチュアリ,2,f,RL;ドロシー：セレンディピティ,3,w,SG;スノーホワイト：イノセントデイズ,3,i,AR;ラプンツェル：ピュアグレイス,1,i,SR"
+};
+var ELEM_CODE = { w:"water", f:"fire", i:"iron", v:"wind", e:"elec" };
+/* 表示は正式名のみ。略称は検索で引っかかるよう別名としてだけ保持する */
+var ALIAS = {
+  "ラプラス：アルティメットヒーロー":["風ラプラス"],
+  "ドレイク：グレイトヴィラン":["風ドレイク"],
+  "ブレッディ：サンタシュトーレン":["風ブレッディ"],
+  "紅蓮：ブラックシャドウ":["黒紅蓮"],
+  "マスト：ロマンチックメイド":["メイドマスト"],
+  "シンデレラ：クリスタルウェーブ":["水着シンデレラ"],
+  "アンカー：イノセントメイド":["メイドアンカー"],
+  "アニス：スター":["スターアニス"],
+  "ナユタ":["那由他"],
+  "アークレンジャー・ブラック":["ブラック"],
+  "スノーホワイト：ヘビーアームズ":["水スノーホワイト"],
+  "キリ：ブラインドルドルフ":["風キリ","冬キリ","クリスマスキリ","新しいキリ"],
+  "マリアン：クイーン":["マリアン"],
+  "式波・アスカ・ラングレー：WILLE":["風アスカ","アスカ：WILLE"],
+  "ラピ：レッドフード":["ラピレッドフード"],
+  "マクスウェル：オーディナリーメカニック":["風マクスウェル","風マクス"],
+  "アヤナミレイ(仮称)":["レイ（仮称）","レイ"],
+  "サクラ：ブルーム・イン・サマー":["水着サクラ"],
+  "ロザンナ：シックオーシャン":["水着ロザンナ"],
+  "エヌ：ミラクルフェアリー":["エヌ・ミラクルフェアリー","クリスマスエヌ"],
+  "クリスマスルピー":["ルピーのクリスマス","クリスマス・ルピー"],
+  "アニス：スパークリングサマー":["アニス：スパークリング","水着アニス"],
+  "ネオン：ビジョン・アイ":["ネオネオン"],
+  "メイデン：アイスローズ":["冬メイデン"],
+  "ドロシー：セレンディピティ":["水着ドロシー"],
+  "クエンシー：エスケープクイーン":["クエンシーエスケープ"],
+  "エレグ：ブーム・アンド・ショック":["水着エレグ"],
+  "デルタ・ニンジャシーフ":["忍者デルタ","デルタ：ニンジャシーフ"],
+  "ギルティ：マイティバニー":["ギルティバニー"],
+  "シン：スウィフトバニー":["シン：バニー"],
+  "ベロータ：パンプキンウィッチ":["ハロウィンベロータ"],
+  "メアリー：ベイゴッデス":["水着メアリー"],
+  "ネオン：ブルーオーシャン":["水着ネオン"],
+  "A2":["2A"],
+  "ミハラ：ボンディングチェーン":["ミハラ：ボンディングチェイン"],
+  "ブリッド：サイレントトラック":["新ブリッド"],
+  "ベスティー：タクティカル・アップ":["新ベスティー"],
+  "ディーゼル：ウィンタースイーツ":["新ディーゼル"],
+  "アルカナ：フォーチュンメイト":["JKアルカナ"],
+  "エマ":["クリスマスエマ"],
+  "式波・アスカ・ラングレー":["アスカ"],
+  "綾波レイ":["レイ"],
+  "ミカ：スノーバディ":["冬ミカ"],
+  "ツバイ":["ツヴァイ"],
+  "エード：エージェントバニー":["バニーエード"]
+};
+var CHARS = {};
+var SSR_ORDER = [];
+Object.keys(SSR_RAW).forEach(function(company){
+  SSR_RAW[company].split(";").forEach(function(row){
+    var f = row.split(",");
+    var name = f[0], elem = ELEM_CODE[f[2]];
+    CHARS[name] = {
+      name:name, alias:ALIAS[name] || [],
+      burst:"B" + f[1], elem:elem, weapon:f[3], company:company,
+      hue:ELEM[elem].hue
+    };
+    SSR_ORDER.push(name);
+  });
+});
+/* 配置制約: ルージュは後列（2・4番）必須。両隣バフのため端でも片側だけになる */
+CHARS["ルージュ"].positionRule = [2,4];
+CHARS["ルージュ"].positionNote = "後列2・4番必須・両隣バフ";
+CHARS["ルージュ"].slotNote = "⚠ 後列・両隣バフ";
+/* フローラは両隣にバフをかけるため、端（1・5番）だと片側だけになる。2〜4番に置く */
+CHARS["フローラ"].positionRule = [2,3,4];
+CHARS["フローラ"].positionNote = "両隣バフ・端NG（2〜4番）";
+CHARS["フローラ"].slotNote = "⚠ 両隣バフ・端NG";
+/* レッドフードはB1／B2／B3どれでも使える */
+CHARS["レッドフード"].burst = "B1/B2/B3";
+/* ラピ：レッドフードはB1／B3どちらでも使える（この編成ではB1兼任） */
+CHARS["ラピ：レッドフード"].burst = "B1/B3";
+
+/* 代替キャラ: スロットのキャラの下に表示する入れ替え候補。弱点ごとに分ける。
+   風圧弱点の代替（ベルベット→ブレッディ：サンタシュトーレン、
+   ナユタ→マクスウェル：オーディナリーメカニック、
+   トリナ→マクスウェル：オーディナリーメカニック（風マクス））は水冷弱点の編成には出さない。
+   水冷弱点で出す代替は、アニス：スター→セイレーンのみ。
+   電撃弱点の入替候補セイレーンはB1の代替として、アニス：スター／モラン／ロザンナの下に出す
+   （部隊4と追加編成1はモランが5番にもいるため、party.subs で5番のモランには出さず1番のロザンナの下だけに出す）。
+   PTごとに変えたい場合は party.subs = { "キャラ名":["代替名"] }、
+   枠ごとに変えたい場合は members の3番目に ["代替名"] を書くとそちらが優先される。
+   すでに同じPTに入っているキャラは代替として出さない。 */
+var SUBSTITUTES_BY_WEAK = {
+  wind: {
+    "アニス：スター": ["セイレーン"],
+    "ベルベット": ["ブレッディ：サンタシュトーレン"],
+    "ナユタ": ["マクスウェル：オーディナリーメカニック"],
+    "トリナ": ["マクスウェル：オーディナリーメカニック"]
+  },
+  water: {
+    "アニス：スター": ["セイレーン"]
+  },
+  elec: {
+    "アニス：スター": ["セイレーン"],
+    "モラン": ["セイレーン"],
+    "ロザンナ": ["セイレーン"]
+  },
+  /* 灼熱弱点・鉄甲弱点の代替は未指定のため出さない */
+  fire: {},
+  iron: {}
+};
+
+/* おすすめPTは編成データの10件＋ソロレイド SQUAD 1〜5の計15件に、
+   水冷弱点（相手は灼熱）の12件、電撃弱点（相手は水冷）の8件、灼熱弱点（相手は風圧）の12件、
+   鉄甲弱点（相手は電撃）の10件（優先度順3件＋プラスアルファ7件）を加えた計57件。
+   位置は渡された順（1〜5番）そのまま。
+   そのうち8件はダメージが出る順。index は最上位を100とした相対火力指数で、
+   敵が変わればダメージも変わるため、絶対値ではなく順番の目安として表示する。
+   ソロレイド SQUAD 1〜5と「育ってる方用」の2件は指数なし（index:null）で後ろに置く
+   （cap が指数の代わりに表示する区分名）。ボリューム入りは SQUAD 5 のみ。
+   B1代用（ルージュ／リター）は、2〜6位の紅蓮：ブラックシャドウ軸5編成のタグに表示する。
+   水冷弱点の12件も指数なしで、1枚目の部隊1から2枚目の部隊13へ続く優先度順に並べる
+   （部隊7は無いため欠番のまま、番号は振り直さない）。
+   電撃弱点の8件も指数なしで、部隊1〜4・追加編成1〜3・部隊5の優先度順に並べる
+   （追加編成3件は部隊4の次に入れ、既存の部隊5の番号は変えない）。入替候補はセイレーン。
+   代替表示は弱点ごとに分ける（SUBSTITUTES_BY_WEAK）。水冷弱点にベルベットは入っておらず、代替にも出さない。
+   灼熱弱点の12件も指数なしで、渡されたダメージの大きい順に並べる（億の数字は表示しない）。
+   鉄甲弱点の10件も指数なしで、優先度順の3件の後ろにプラスアルファ7件をダメージが出る順に並べる（億の数字は表示しない）。
+   weak は敵の弱点属性。既存の15件は風圧弱点、水冷弱点の12件は weak:"water"、電撃弱点の8件は weak:"elec"、灼熱弱点の12件は weak:"fire"、鉄甲弱点の10件は weak:"iron"。
+   ボス（弱点）を選ぶだけで、その弱点の優先度が高いPTが表示される。 */
+var PARTIES = [
+  { id:"p01", weak:"wind", name:"紅蓮：ブラックシャドウ軸（ナユタ先頭）", tags:["ダメージ順 1位"], index:100,
+    members:[["ナユタ","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["アニス：スター","サポート"],["リバーレリオ","火力"],["ベルベット","サポート"]] },
+  { id:"p02", weak:"wind", name:"紅蓮：ブラックシャドウ軸（アニス：スター＋ベルベット）", tags:["ダメージ順 2位","B1代用：ルージュ／リター"], index:84,
+    members:[["アニス：スター","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["リバーレリオ","火力"],["ナユタ","サポート"],["ベルベット","サポート"]] },
+  { id:"p03", weak:"wind", name:"紅蓮：ブラックシャドウ軸（アニス：スター＋ブレッディ：サンタシュトーレン）", tags:["ダメージ順 3位","B1代用：ルージュ／リター"], index:80,
+    members:[["アニス：スター","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["リバーレリオ","火力"],["ナユタ","サポート"],["ブレッディ：サンタシュトーレン","サポート"]] },
+  { id:"p04", weak:"wind", name:"紅蓮：ブラックシャドウ軸（セイレーン＋ベルベット）", tags:["ダメージ順 4位","B1代用：ルージュ／リター"], index:78,
+    members:[["セイレーン","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["リバーレリオ","火力"],["ナユタ","サポート"],["ベルベット","サポート"]] },
+  { id:"p05", weak:"wind", name:"紅蓮：ブラックシャドウ軸（セイレーン＋マスト：ロマンチックメイド）", tags:["ダメージ順 5位","B1代用：ルージュ／リター"], index:77,
+    members:[["セイレーン","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["リバーレリオ","火力"],["ナユタ","サポート"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"p06", weak:"wind", name:"紅蓮：ブラックシャドウ軸（セイレーン＋ブレッディ：サンタシュトーレン）", tags:["ダメージ順 6位","B1代用：ルージュ／リター"], index:76,
+    members:[["セイレーン","サポート"],["紅蓮：ブラックシャドウ","メイン火力"],["リバーレリオ","火力"],["ナユタ","サポート"],["ブレッディ：サンタシュトーレン","サポート"]] },
+  { id:"p07", weak:"wind", name:"クラウン／セイレーン編成", tags:["ダメージ順 7位"], index:72,
+    members:[["クラウン","サポート"],["セイレーン","サポート"],["式波・アスカ・ラングレー：WILLE","火力"],["シンデレラ：クリスタルウェーブ","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"p08", weak:"wind", name:"ラピ：レッドフード軸", tags:["ダメージ順 8位"], index:36,
+    members:[["ラピ：レッドフード","B1兼任・火力"],["プリカ","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["アークレンジャー・ブラック","火力"],["ミント","サポート"]] },
+  { id:"s01", weak:"wind", name:"ソロレイド SQUAD 1", tags:["ソロレイド SQUAD 1"], index:null, cap:"ソロレイド",
+    members:[["アンカー：イノセントメイド","サポート"],["リバーレリオ","火力"],["紅蓮：ブラックシャドウ","メイン火力"],["マスト：ロマンチックメイド","サポート"],["アニス：スター","サポート"]] },
+  { id:"s02", weak:"wind", name:"ソロレイド SQUAD 2", tags:["ソロレイド SQUAD 2"], index:null, cap:"ソロレイド",
+    members:[["ミント","サポート"],["アークレンジャー・ブラック","火力"],["スノーホワイト：ヘビーアームズ","火力"],["プリカ","サポート"],["ラピ：レッドフード","B1兼任・火力"]] },
+  { id:"s03", weak:"wind", name:"ソロレイド SQUAD 3", tags:["ソロレイド SQUAD 3"], index:null, cap:"ソロレイド",
+    members:[["プリバティ","火力"],["ナユタ","サポート"],["ベルベット","サポート"],["キリ：ブラインドルドルフ","火力"],["セイレーン","サポート"]] },
+  { id:"s04", weak:"wind", name:"ソロレイド SQUAD 4", tags:["ソロレイド SQUAD 4"], index:null, cap:"ソロレイド",
+    members:[["マリアン：クイーン","火力"],["式波・アスカ・ラングレー：WILLE","火力"],["ヘルム","火力"],["クラウン","サポート"],["モラン","サポート"]] },
+  { id:"s05", weak:"wind", name:"ソロレイド SQUAD 5", tags:["ソロレイド SQUAD 5"], index:null, cap:"ソロレイド",
+    members:[["トリナ","サポート"],["ラプラス：アルティメットヒーロー","メイン火力"],["ブレッディ：サンタシュトーレン","サポート"],["ボリューム","サポート"],["ドレイク：グレイトヴィラン","火力"]] },
+  { id:"p09", weak:"wind", name:"育ってる方用（風圧・ルージュ4番）", tags:["育ってる方用"], index:null, cap:"育ってる方用",
+    members:[["トリナ","サポート"],["マクスウェル：オーディナリーメカニック","サポート"],["ラプラス：アルティメットヒーロー","メイン火力"],["ルージュ","後列・両隣バフ"],["ドレイク：グレイトヴィラン","火力"]] },
+  { id:"p10", weak:"wind", name:"育ってる方用（ツバイ／ソリン：フロストチケット）", tags:["育ってる方用"], index:null, cap:"育ってる方用",
+    members:[["ツバイ","サポート"],["ソリン：フロストチケット","サポート"],["ラプラス：アルティメットヒーロー","メイン火力"],["トリナ","サポート"],["ドレイク：グレイトヴィラン","火力"]] },
+  /* 水冷弱点（相手は灼熱）: 部隊番号の優先度順。部隊7は無いため欠番 */
+  { id:"w01", weak:"water", name:"水冷弱点 部隊1", tags:["水冷弱点（相手は灼熱）","優先度 部隊1"], index:null, cap:"水冷弱点",
+    members:[["アニス：スター","サポート"],["クラウン","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["ドロシー：セレンディピティ","火力"],["プリバティ","火力"]] },
+  { id:"w02", weak:"water", name:"水冷弱点 部隊2", tags:["水冷弱点（相手は灼熱）","優先度 部隊2"], index:null, cap:"水冷弱点",
+    members:[["アニス：スター","サポート"],["クラウン","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["プリバティ","火力"],["エレグ：ブーム・アンド・ショック","火力"]] },
+  { id:"w03", weak:"water", name:"水冷弱点 部隊3", tags:["水冷弱点（相手は灼熱）","優先度 部隊3"], index:null, cap:"水冷弱点",
+    members:[["アニス：スター","サポート"],["クラウン","サポート"],["ファントム","火力"],["スノーホワイト：ヘビーアームズ","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"w04", weak:"water", name:"水冷弱点 部隊4", tags:["水冷弱点（相手は灼熱）","優先度 部隊4"], index:null, cap:"水冷弱点",
+    members:[["ミランダ","サポート"],["クラウン","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["プリバティ","火力"],["セイレーン","サポート"]] },
+  { id:"w05", weak:"water", name:"水冷弱点 部隊5", tags:["水冷弱点（相手は灼熱）","優先度 部隊5"], index:null, cap:"水冷弱点",
+    members:[["ミランダ","サポート"],["ナユタ","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["プリバティ","火力"],["セイレーン","サポート"]] },
+  { id:"w06", weak:"water", name:"水冷弱点 部隊6", tags:["水冷弱点（相手は灼熱）","優先度 部隊6"], index:null, cap:"水冷弱点",
+    members:[["ツバイ","サポート"],["ミント","サポート"],["ファントム","火力"],["スノーホワイト：ヘビーアームズ","火力"],["セイレーン","サポート"]] },
+  { id:"w08", weak:"water", name:"水冷弱点 部隊8", tags:["水冷弱点（相手は灼熱）","優先度 部隊8"], index:null, cap:"水冷弱点",
+    members:[["アニス：スター","サポート"],["マスト：ロマンチックメイド","サポート"],["アンカー：イノセントメイド","サポート"],["ファントム","火力"],["ブレッディ：サンタシュトーレン","サポート"]] },
+  { id:"w09", weak:"water", name:"水冷弱点 部隊9", tags:["水冷弱点（相手は灼熱）","優先度 部隊9"], index:null, cap:"水冷弱点",
+    members:[["トーブ","サポート"],["アルカナ：フォーチュンメイト","サポート"],["ドロシー：セレンディピティ","火力"],["シュガー","火力"],["ソリン：フロストチケット","サポート"]] },
+  { id:"w10", weak:"water", name:"水冷弱点 部隊10", tags:["水冷弱点（相手は灼熱）","優先度 部隊10"], index:null, cap:"水冷弱点",
+    members:[["モラン","サポート"],["ナユタ","サポート"],["ファントム","火力"],["スノーホワイト：ヘビーアームズ","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"w11", weak:"water", name:"水冷弱点 部隊11", tags:["水冷弱点（相手は灼熱）","優先度 部隊11"], index:null, cap:"水冷弱点",
+    members:[["モラン","サポート"],["ナユタ","サポート"],["スノーホワイト：ヘビーアームズ","火力"],["ドロシー：セレンディピティ","火力"],["プリバティ","火力"]] },
+  { id:"w12", weak:"water", name:"水冷弱点 部隊12", tags:["水冷弱点（相手は灼熱）","優先度 部隊12"], index:null, cap:"水冷弱点",
+    members:[["モラン","サポート"],["ミント","サポート"],["ファントム","火力"],["スノーホワイト：ヘビーアームズ","火力"],["プリバティ","火力"]] },
+  { id:"w13", weak:"water", name:"水冷弱点 部隊13", tags:["水冷弱点（相手は灼熱）","優先度 部隊13"], index:null, cap:"水冷弱点",
+    members:[["モラン","サポート"],["ミント","サポート"],["プリカ","サポート"],["ファントム","火力"],["スノーホワイト：ヘビーアームズ","火力"]] },
+  /* 電撃弱点（相手は水冷）: 部隊1〜4・追加編成1〜3・部隊5の優先度順。入替候補はセイレーン（B1代替） */
+  { id:"e01", weak:"elec", name:"電撃弱点 部隊1", tags:["電撃弱点（相手は水冷）","優先度 部隊1","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["アニス：スター","サポート"],["クラウン","サポート"],["ネオン：ビジョン・アイ","火力"],["アニス：スパークリングサマー","火力"],["メイデン：アイスローズ","火力"]] },
+  { id:"e02", weak:"elec", name:"電撃弱点 部隊2", tags:["電撃弱点（相手は水冷）","優先度 部隊2","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["アニス：スター","サポート"],["クラウン","サポート"],["ネオン：ビジョン・アイ","火力"],["シンデレラ","火力"],["アニス：スパークリングサマー","火力"]] },
+  { id:"e03", weak:"elec", name:"電撃弱点 部隊3", tags:["電撃弱点（相手は水冷）","優先度 部隊3","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["モラン","サポート"],["ナユタ","サポート"],["ネオン：ビジョン・アイ","火力"],["アニス：スパークリングサマー","火力"],["メイデン：アイスローズ","火力"]] },
+  { id:"e04", weak:"elec", name:"電撃弱点 部隊4", tags:["電撃弱点（相手は水冷）","優先度 部隊4","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["ロザンナ","サポート"],["ナユタ","サポート"],["ネオン：ビジョン・アイ","火力"],["アニス：スパークリングサマー","火力"],["モラン","サポート"]],
+    subs:{ "モラン":[] } },
+  /* 部隊4の次に追加した3編成（追加編成1は部隊4と同じ顔ぶれ、追加編成3は部隊3と同じ顔ぶれ） */
+  { id:"e06", weak:"elec", name:"電撃弱点 追加編成1", tags:["電撃弱点（相手は水冷）","優先度 部隊4の次・追加1","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["ロザンナ","サポート"],["ナユタ","サポート"],["ネオン：ビジョン・アイ","火力"],["アニス：スパークリングサマー","火力"],["モラン","サポート"]],
+    subs:{ "モラン":[] } },
+  { id:"e07", weak:"elec", name:"電撃弱点 追加編成2", tags:["電撃弱点（相手は水冷）","優先度 部隊4の次・追加2","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["モラン","サポート"],["ナユタ","サポート"],["ネオン：ビジョン・アイ","火力"],["シンデレラ","火力"],["アニス：スパークリングサマー","火力"]] },
+  { id:"e08", weak:"elec", name:"電撃弱点 追加編成3", tags:["電撃弱点（相手は水冷）","優先度 部隊4の次・追加3","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["モラン","サポート"],["ナユタ","サポート"],["ネオン：ビジョン・アイ","火力"],["アニス：スパークリングサマー","火力"],["メイデン：アイスローズ","火力"]] },
+  { id:"e05", weak:"elec", name:"電撃弱点 部隊5", tags:["電撃弱点（相手は水冷）","優先度 部隊5","入替候補：セイレーン"], index:null, cap:"電撃弱点",
+    members:[["アニス：スター","サポート"],["ミント","サポート"],["ネオン：ビジョン・アイ","火力"],["シンデレラ","火力"],["プリカ","サポート"]] },
+  /* 灼熱弱点（相手は風圧）: ダメージが出る順。億の数字は表示しない */
+  { id:"f01", weak:"fire", name:"灼熱弱点 ダメージ順1位", tags:["灼熱弱点（相手は風圧）","ダメージ順 1位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f02", weak:"fire", name:"灼熱弱点 ダメージ順2位", tags:["灼熱弱点（相手は風圧）","ダメージ順 2位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["紅蓮：神殺","火力"],["プリバティ","火力"]] },
+  { id:"f03", weak:"fire", name:"灼熱弱点 ダメージ順3位", tags:["灼熱弱点（相手は風圧）","ダメージ順 3位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["ディーゼル：ウィンタースイーツ","火力"],["プリバティ","火力"]] },
+  { id:"f04", weak:"fire", name:"灼熱弱点 ダメージ順4位", tags:["灼熱弱点（相手は風圧）","ダメージ順 4位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["紅蓮：神殺","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f05", weak:"fire", name:"灼熱弱点 ダメージ順5位", tags:["灼熱弱点（相手は風圧）","ダメージ順 5位"], index:null, cap:"灼熱弱点",
+    members:[["セイレーン","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f06", weak:"fire", name:"灼熱弱点 ダメージ順6位", tags:["灼熱弱点（相手は風圧）","ダメージ順 6位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["紅蓮：神殺","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f07", weak:"fire", name:"灼熱弱点 ダメージ順7位", tags:["灼熱弱点（相手は風圧）","ダメージ順 7位"], index:null, cap:"灼熱弱点",
+    members:[["アニス：スター","サポート"],["ブリッド：サイレントトラック","サポート"],["紅蓮：神殺","火力"],["ディーゼル：ウィンタースイーツ","火力"],["プリバティ","火力"]] },
+  { id:"f08", weak:"fire", name:"灼熱弱点 ダメージ順8位", tags:["灼熱弱点（相手は風圧）","ダメージ順 8位"], index:null, cap:"灼熱弱点",
+    members:[["セイレーン","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["紅蓮：神殺","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f09", weak:"fire", name:"灼熱弱点 ダメージ順9位", tags:["灼熱弱点（相手は風圧）","ダメージ順 9位"], index:null, cap:"灼熱弱点",
+    members:[["セイレーン","サポート"],["ブリッド：サイレントトラック","サポート"],["紅蓮：神殺","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ミハラ：ボンディングチェーン","火力"]] },
+  { id:"f10", weak:"fire", name:"灼熱弱点 ダメージ順10位", tags:["灼熱弱点（相手は風圧）","ダメージ順 10位"], index:null, cap:"灼熱弱点",
+    members:[["ラピ：レッドフード","火力"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ヘルム","火力"]] },
+  { id:"f11", weak:"fire", name:"灼熱弱点 ダメージ順11位", tags:["灼熱弱点（相手は風圧）","ダメージ順 11位"], index:null, cap:"灼熱弱点",
+    members:[["モラン","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["紅蓮：神殺","火力"],["スノーホワイト：ヘビーアームズ","火力"]] },
+  { id:"f12", weak:"fire", name:"灼熱弱点 ダメージ順12位", tags:["灼熱弱点（相手は風圧）","ダメージ順 12位"], index:null, cap:"灼熱弱点",
+    members:[["モラン","サポート"],["ブリッド：サイレントトラック","サポート"],["マリアン：クイーン","火力"],["ディーゼル：ウィンタースイーツ","火力"],["ヘルム","火力"]] },
+  /* 鉄甲弱点（相手は電撃）: 優先度順。数字は表示しない */
+  { id:"i01", weak:"iron", name:"鉄甲弱点 優先度1位", tags:["鉄甲弱点（相手は電撃）","優先度 1位"], index:null, cap:"鉄甲弱点",
+    members:[["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["アニス：スパークリングサマー","火力"],["ラピ：レッドフード","B1兼任・火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i02", weak:"iron", name:"鉄甲弱点 優先度2位", tags:["鉄甲弱点（相手は電撃）","優先度 2位"], index:null, cap:"鉄甲弱点",
+    members:[["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["セイレーン","サポート"],["ラピ：レッドフード","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i03", weak:"iron", name:"鉄甲弱点 優先度3位", tags:["鉄甲弱点（相手は電撃）","優先度 3位"], index:null, cap:"鉄甲弱点",
+    members:[["ミント","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["セイレーン","サポート"],["ラピ：レッドフード","火力"],["プリカ","サポート"]] },
+  /* 鉄甲弱点プラスアルファ: 既存3件の後ろにダメージが出る順。億の数字は表示しない */
+  { id:"i04", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順1位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 1位"], index:null, cap:"鉄甲弱点",
+    members:[["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["アニス：スター","サポート"],["ラピ：レッドフード","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i05", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順2位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 2位"], index:null, cap:"鉄甲弱点",
+    members:[["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["セイレーン","サポート"],["ラピ：レッドフード","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i06", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順3位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 3位"], index:null, cap:"鉄甲弱点",
+    members:[["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["レイヴン","火力"],["アニス：スター","サポート"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i07", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順4位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 4位"], index:null, cap:"鉄甲弱点",
+    members:[["ラピ：レッドフード","B1兼任・火力"],["クラウン","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["レイヴン","火力"],["マスト：ロマンチックメイド","サポート"]] },
+  { id:"i08", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順5位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 5位"], index:null, cap:"鉄甲弱点",
+    members:[["リター","サポート"],["ナユタ","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["ラピ：レッドフード","火力"],["プリバティ","火力"]] },
+  { id:"i09", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順6位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 6位"], index:null, cap:"鉄甲弱点",
+    members:[["ラピ：レッドフード","B1兼任・火力"],["ナユタ","サポート"],["シンデレラ：クリスタルウェーブ","火力"],["レッドフード","火力"],["プリバティ","火力"]] },
+  { id:"i10", weak:"iron", name:"鉄甲弱点 プラスアルファ ダメージ順7位", tags:["鉄甲弱点（相手は電撃）","プラスアルファ","ダメージ順 7位"], index:null, cap:"鉄甲弱点",
+    members:[["リター","サポート"],["レイヴン","火力"],["ラピ：レッドフード","火力"],["シンデレラ：クリスタルウェーブ","火力"],["プリカ","サポート"]] }
+];
+
+/* ================= EXレイド用ツール ================= */
+/* ボスは1年のソロレイドボス12体（予想）。正式発表後に確定し、ギミックを登録する。
+   同じ弱点のボスが複数いるため、選択はボス単位（id）で持ち、編成は弱点属性で引く。 */
+var BOSSES = [
+  { id:"only-one",       month:"1月",  name:"オンリーワン",           weak:"water" },
+  { id:"altreia",        month:"2月",  name:"アルトレイア",           weak:"iron" },
+  { id:"crystal-chamber",month:"3月",  name:"クリスタルチャンバー",   weak:"fire" },
+  { id:"egobista",       month:"5月",  name:"エゴビスタ",             weak:"elec" },
+  { id:"ultra",          month:"5月",  name:"ウルトラ",               weak:"water" },
+  { id:"annihilio",      month:"6月",  name:"アニヒリオ",             weak:"wind" },
+  { id:"land-eater",     month:"7月",  name:"ランドイーター",         weak:"iron" },
+  { id:"luxurious-spider",month:"8月", name:"ラグジュリアス・スパイダー", weak:"fire" },
+  { id:"liberalio-body", month:"9月",  name:"リバーレリオ ボディ",    weak:"water" },
+  { id:"altruia",        month:"10月", name:"アルトルイア",           weak:"elec" },
+  { id:"goddess",        month:"11月", name:"勝利の女神",             weak:"fire" },
+  { id:"nostalgia",      month:"12月", name:"ノスタルジア",           weak:"wind" }
+];
+
+/* ノスタルジア全体TOP5（投稿分18人の全体順位、2026-12-25本人訂正）。
+   戦闘履歴PTは1〜4位まで入手済み（2026-12-25に音の絆創膏・りゅうにゃん・はるかの
+   スクショを追加）。5位SORAはPT未入手で、スコアだけを表示し編成は推測で作らない。
+   はるかは2026-12-25受領の最終記録スクショに差し替え済みで、音の絆創膏・りゅうにゃんと
+   同様に5部隊合計が総スコア（最終スコア）と一致する最終記録として表示する。
+   uncertain はアイコン判別が確定していないキャラ（「要確認」表示）。
+   要確認が残っていた音PT4、りゅうにゃんPT2・PT3・PT5、はるかPT1・PT2、
+   ゼザPT3・PT5、SOL PT1・PT4は、画像入り版を正として統一し要確認を外した
+   （重複を避けるため、同じ人の他のPTの並び・顔ぶれも画像入り版に合わせた）。
+   SOL PT4の2番目も2026-12-25に本人がルージュと確認し、要確認は残っていない
+   （SOL SQUAD4は風ドレイク／ルージュ／風ラプラス／トリナ／クリスマスブレッディ）。
+   ベスティーがノスタルジアの編成に入ることはない（2026-12-25本人確認）。
+   灰髪・水冷B3のスロットはスノーホワイト：ヘビーアームズ（水スノーホワイト）で表示する。
+   マリアン：クイーンは衣装違いがある（2026-12-25本人確認）: つばさSQUAD4は通常衣装、
+   音SQUAD2の2番目・はるかSQUAD3の3番目・SOL SQUAD3の3番目は茶髪メイド衣装で、同じキャラ。
+   赤髪の灼熱B3はラピ：レッドフードで、はるかSQUAD3には両方が入るため取り違えない。
+   はるか最終記録ではSQUAD2の4番目がブラック（アークレンジャー・ブラック）、
+   SQUAD4の4番目は風圧の新しいキリ（キリ：ブラインドルドルフ）（2026-12-25本人確認）。
+   音SQUAD3はクラウン／ラピ：レッドフード／ヘルム／式波・アスカ・ラングレー：WILLE（風アスカ）／
+   プリバティ（2026-12-25本人確認）。
+   音SQUAD5の1番目はモラン、2番目はエード：エージェントバニー（バニーエード）、
+   4番目はアークレンジャー・ブラック（ブラック）。音SQUAD2の3番目は
+   キリ：ブラインドルドルフ（クリスマスキリ）（2026-12-25本人確認。
+   画像入り版が正しく、1番目の旧表示ツバイ（要確認）は訂正。
+   SQUAD2とSQUAD5でキリが重複していた旧表示も解消）。
+   旧表示のクラウン（要確認）はSQUAD3と重複していたため訂正し、要確認を外した。
+   旧キリは今のところ入らないため、キリの枠は全体でクリスマスキリ＝新しいキリ
+   （キリ：ブラインドルドルフ）に統一する（2026-12-25本人確認）。
+   りゅうにゃんSQUAD2の1番目はナユタ、SQUAD3の5番目はプリバティ、
+   SQUAD5の1番目はブラック（アークレンジャー・ブラック）（2026-12-25本人確認）。
+   音SQUAD5の3番目はスノーホワイト：ヘビーアームズ（水スノーホワイト）（2026-12-25本人確認）。
+   りゅうにゃんSQUAD4はシンデレラ／ルージュ／スノーホワイト：ヘビーアームズ（水スノーホワイト）／
+   マクスウェル：オーディナリーメカニック（風マクスウェル）／ミハラ：ボンディングチェーン
+   （2026-12-25本人確認）。ルージュは後列2番で配置条件を満たす。 */
+var NOSTALGIA_TOP5 = [
+  { rank:1, name:"つばさ", total:45220710214, squads:[
+    { no:1, score:14102278050, members:["アンカー：イノセントメイド","リバーレリオ","紅蓮：ブラックシャドウ","マスト：ロマンチックメイド","アニス：スター"] },
+    { no:2, score:5376856159, members:["ミント","アークレンジャー・ブラック","スノーホワイト：ヘビーアームズ","プリカ","ラピ：レッドフード"] },
+    { no:3, score:10970351783, members:["プリバティ","ナユタ","ベルベット","キリ：ブラインドルドルフ","セイレーン"] },
+    { no:4, score:6398128255, members:["マリアン：クイーン","式波・アスカ・ラングレー：WILLE","ヘルム","クラウン","モラン"] },
+    { no:5, score:8373095967, members:["トリナ","ラプラス：アルティメットヒーロー","ブレッディ：サンタシュトーレン","ボリューム","ドレイク：グレイトヴィラン"] }
+  ]},
+  { rank:2, name:"音の絆創膏", total:42267673076, squads:[
+    { no:1, score:14484494134, members:["アニス：スター","アンカー：イノセントメイド","リバーレリオ","紅蓮：ブラックシャドウ","マスト：ロマンチックメイド"] },
+    { no:2, score:9797523890, members:["セイレーン","マリアン：クイーン","キリ：ブラインドルドルフ","ナユタ","ベルベット"] },
+    { no:3, score:7751408030, members:["クラウン","ラピ：レッドフード","ヘルム","式波・アスカ・ラングレー：WILLE","プリバティ"] },
+    { no:4, score:5325353591, members:["ミント","ボリューム","プリカ","シンデレラ：クリスタルウェーブ","紅蓮：神殺"] },
+    { no:5, score:4908893431, members:["モラン","エード：エージェントバニー","スノーホワイト：ヘビーアームズ","アークレンジャー・ブラック","ブレッディ：サンタシュトーレン"] }
+  ]},
+  { rank:3, name:"りゅうにゃん", total:39323569182, squads:[
+    { no:1, score:14359896349, members:["アニス：スター","アンカー：イノセントメイド","リバーレリオ","紅蓮：ブラックシャドウ","マスト：ロマンチックメイド"] },
+    { no:2, score:8022923040, members:["ナユタ","マリアン：クイーン","ベルベット","キリ：ブラインドルドルフ","セイレーン"] },
+    { no:3, score:6740709128, members:["ノベル","ヘルム","式波・アスカ・ラングレー：WILLE","ロザンナ","プリバティ"] },
+    { no:4, score:4784945467, members:["シンデレラ","ルージュ","スノーホワイト：ヘビーアームズ","マクスウェル：オーディナリーメカニック","ミハラ：ボンディングチェーン"] },
+    { no:5, score:5415095198, members:["アークレンジャー・ブラック","ミント","プリカ","紅蓮：神殺","ラピ：レッドフード"] }
+  ]},
+  { rank:4, name:"はるか", total:37886264987, squads:[
+    { no:1, score:5602130818, members:["ラプラス：アルティメットヒーロー","モラン","ドレイク：グレイトヴィラン","トリナ","ブレッディ：サンタシュトーレン"] },
+    { no:2, score:4701682419, members:["ミント","紅蓮：神殺","プリカ","アークレンジャー・ブラック","ロザンナ"] },
+    { no:3, score:7350805716, members:["ラピ：レッドフード","ナユタ","マリアン：クイーン","スノーホワイト：ヘビーアームズ","プリバティ"] },
+    { no:4, score:7899743517, members:["セイレーン","式波・アスカ・ラングレー：WILLE","フローラ","キリ：ブラインドルドルフ","クラウン"] },
+    { no:5, score:12331902517, members:["マスト：ロマンチックメイド","紅蓮：ブラックシャドウ","アンカー：イノセントメイド","リバーレリオ","アニス：スター"] }
+  ]},
+  { rank:5, name:"SORA", total:37028843489, squads:null }
+];
+/* TOP5外の参考記録（2026-12-25にスクショ入手）。総スコアは投稿分18人の全体順位。
+   ゼザ・SOLとも2026-12-25受領の最終記録スクショに差し替え済みで、5部隊合計が
+   総スコア（最終スコア）と一致する最終記録として表示する。
+   ゼザSQUAD4は2番目ナユタ、3番目スノーホワイト：ヘビーアームズ（水スノーホワイト）、
+   5番目プリバティ（2026-12-25本人確認）、4番目はマリアン：クイーン。
+   ゼザSQUAD2の3番目はキリ：ブラインドルドルフ、SQUAD5の4番目は
+   アークレンジャー・ブラックで、キリの重複は解消している。
+   SOL最終記録では部隊順が途中記録から入れ替わっている（旧PT2はSQUAD3）。
+   その4番目はセイレーンではない: セイレーンはB1・風圧でSQUAD2の4番目に入っており、
+   この枠はB3・水冷で、音SQUAD5の3番目（水スノーホワイトと本人確認済み）と
+   同じアイコンのスノーホワイト：ヘビーアームズ。5番目の青緑髪・眼鏡も、
+   はるかSQUAD3の5番目（プリバティと本人確認済み）と同一アイコンのプリバティで、
+   旧表示のファントム（要確認）から訂正した。
+   SOL SQUAD3はモラン／ナユタ／マリアン：クイーン／
+   スノーホワイト：ヘビーアームズ（水スノーホワイト）／プリバティで、
+   2026-12-25に本人が拡大画像を見て確認し、その後も
+   「モラン、ナユタ、マリアン、水スノーホワイト、プリバティ」と
+   5人全員の並びを再確認した（要確認は付けない）。
+   質問のあったSOL SQUAD4は、ドレイク：グレイトヴィラン（風ドレイク）／ルージュ／
+   ラプラス：アルティメットヒーロー（風ラプラス）／トリナ／
+   ブレッディ：サンタシュトーレン（クリスマスブレッディ）で2026-12-25に本人確認済み。
+   ルージュは後列2番で配置条件を満たす。旧表示のツバイ（要確認）は訂正した。 */
+var NOSTALGIA_REF = [
+  { rank:8, name:"ゼザ", total:34475634710, squads:[
+    { no:1, score:11081754347, members:["紅蓮：ブラックシャドウ","マスト：ロマンチックメイド","アンカー：イノセントメイド","リバーレリオ","アニス：スター"] },
+    { no:2, score:7489507803, members:["式波・アスカ・ラングレー：WILLE","フローラ","キリ：ブラインドルドルフ","セイレーン","クラウン"] },
+    { no:3, score:4883106517, members:["ラプラス：アルティメットヒーロー","トリナ","ドレイク：グレイトヴィラン","ボリューム","ブレッディ：サンタシュトーレン"] },
+    { no:4, score:6757803839, members:["モラン","ナユタ","スノーホワイト：ヘビーアームズ","マリアン：クイーン","プリバティ"] },
+    { no:5, score:4263462204, members:["ミント","紅蓮：神殺","プリカ","アークレンジャー・ブラック","ラピ：レッドフード"] }
+  ]},
+  { rank:9, name:"SOL", total:34076954291, squads:[
+    { no:1, score:5004815847, members:["ラピ：レッドフード","アークレンジャー・ブラック","プリカ","紅蓮：神殺","ミント"] },
+    { no:2, score:7462076334, members:["キリ：ブラインドルドルフ","フローラ","式波・アスカ・ラングレー：WILLE","セイレーン","クラウン"] },
+    { no:3, score:6253610556, members:["モラン","ナユタ","マリアン：クイーン","スノーホワイト：ヘビーアームズ","プリバティ"] },
+    { no:4, score:5101119415, members:["ドレイク：グレイトヴィラン","ルージュ","ラプラス：アルティメットヒーロー","トリナ","ブレッディ：サンタシュトーレン"] },
+    { no:5, score:10255332139, members:["マスト：ロマンチックメイド","紅蓮：ブラックシャドウ","アンカー：イノセントメイド","リバーレリオ","アニス：スター"] }
+  ]}
+];
+
+var state = {
+  bossId: "nostalgia",
+  notOwned: {},
+  notRaised: {}
+};
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+});}
+function partiesOf(weak){
+  return PARTIES.filter(function(p){ return p.weak === weak; });
+}
+function currentBoss(){
+  return BOSSES.filter(function(b){ return b.id === state.bossId; })[0] || BOSSES[0];
+}
+function substitutesFor(party, member){
+  var byWeak = SUBSTITUTES_BY_WEAK[party.weak] || {};
+  return member[2] || (party.subs && party.subs[member[0]]) || byWeak[member[0]] || [];
+}
+
+/* 候補編成を作る。未所持入りは除外（代替で救えるものは代替版を候補に）、
+   未育成入りは大きく減点。score は表示しない内部の優先度。 */
+function buildCandidates(weak){
+  var list = partiesOf(weak);
+  var hasIndex = list.some(function(p){ return p.index != null; });
+  var cands = [];
+  list.forEach(function(p, i){
+    var rank = i + 1;
+    var base = (p.index != null) ? p.index
+      : hasIndex ? (34 - rank)
+      : (103 - rank * 3);
+    var variants = [{ members:p.members, subInfo:null, score:base }];
+    p.members.forEach(function(m, pos){
+      substitutesFor(p, m).forEach(function(sub){
+        if (p.members.some(function(x){ return x[0] === sub; })) return;
+        var members = p.members.map(function(x, j){
+          return j === pos ? [sub, x[1]] : x;
+        });
+        variants.push({
+          members:members,
+          subInfo:{ from:m[0], to:sub, pos:pos + 1 },
+          score:base - 4
+        });
+      });
+    });
+    variants.forEach(function(v){
+      var names = v.members.map(function(m){ return m[0]; });
+      if (names.some(function(n){ return state.notOwned[n]; })) return;
+      var nrCount = names.filter(function(n){ return state.notRaised[n]; }).length;
+      cands.push({
+        party:p, rank:rank, members:v.members, names:names,
+        subInfo:v.subInfo, nrCount:nrCount,
+        score:v.score - nrCount * 30
+      });
+    });
+  });
+  var byKey = {};
+  cands.forEach(function(c){
+    var key = c.names.slice().sort().join("|");
+    if (!byKey[key] || c.score > byKey[key].score) byKey[key] = c;
+  });
+  return Object.keys(byKey).map(function(k){ return byKey[k]; })
+    .sort(function(a, b){ return b.score - a.score; });
+}
+
+/* キャラ重複なしで最大5PT、合計優先度が高い組み合わせを上位3セット探す */
+function solveSets(cands){
+  var best = [];
+  var chosen = [];
+  var used = {};
+  function consider(){
+    if (!chosen.length) return;
+    var total = chosen.reduce(function(s, c){ return s + c.score; }, 0);
+    /* 同じ編成IDの組み合わせ（代替の付け方だけ違うもの）は一番良いものだけ残す */
+    var key = chosen.map(function(c){ return c.party.id; }).sort().join(",");
+    for (var i = 0; i < best.length; i++){
+      if (best[i].key === key){
+        if (total <= best[i].total) return;
+        best.splice(i, 1);
+        break;
+      }
+    }
+    best.push({ squads:chosen.slice(), total:total, key:key });
+    best.sort(function(a, b){
+      return (b.squads.length - a.squads.length) || (b.total - a.total);
+    });
+    if (best.length > 3) best.length = 3;
+  }
+  function dfs(start){
+    if (chosen.length === 5){ consider(); return; }
+    var extended = false;
+    for (var i = start; i < cands.length; i++){
+      var c = cands[i];
+      if (c.names.some(function(n){ return used[n]; })) continue;
+      extended = true;
+      c.names.forEach(function(n){ used[n] = true; });
+      chosen.push(c);
+      dfs(i + 1);
+      chosen.pop();
+      c.names.forEach(function(n){ delete used[n]; });
+    }
+    if (!extended) consider();
+  }
+  dfs(0);
+  best.forEach(function(s){
+    s.squads.sort(function(a, b){ return b.score - a.score; });
+  });
+  return best;
+}
+
+function placementNotes(set){
+  var notes = [];
+  var all = [];
+  set.squads.forEach(function(c){
+    c.members.forEach(function(m, i){
+      all.push(m[0]);
+      if (m[0] === "ルージュ" && [2,4].indexOf(i + 1) < 0)
+        notes.push("ルージュが" + (i + 1) + "番にいます。後列2・4番でないとスキル2が発動しません。");
+      if (m[0] === "フローラ" && [2,3,4].indexOf(i + 1) < 0)
+        notes.push("フローラが端の" + (i + 1) + "番にいます。両隣バフが片側だけになるので2〜4番へ。");
+    });
+  });
+  if (all.indexOf("紅蓮：ブラックシャドウ") >= 0 && all.indexOf("リバーレリオ") >= 0
+      && all.indexOf("マスト：ロマンチックメイド") >= 0)
+    notes.push("紅蓮：ブラックシャドウ／リバーレリオはバースト順でダメージが変わります。マスト：ロマンチックメイドとタイミングを合わせてください。");
+  if (all.indexOf("ルージュ") >= 0)
+    notes.push("ルージュは後列2・4番必須、両隣にアタッカーを置いてください。");
+  if (all.indexOf("フローラ") >= 0)
+    notes.push("フローラは両隣バフです。2〜4番でアタッカーの間に挟んでください。");
+  return notes;
+}
+
+function tileHtml(c, m, pos, hitName){
+  var ch = CHARS[m[0]] || { burst:"", elem:"unknown" };
+  var color = (ELEM[ch.elem] || ELEM.unknown).color;
+  var isSub = c.subInfo && c.subInfo.pos === pos;
+  var isNr = !!state.notRaised[m[0]];
+  var isHit = !!hitName && m[0] === hitName;
+  var isUncertain = !!(c.uncertain && c.uncertain.indexOf(m[0]) >= 0);
+  var parts = m[0].split("：");
+  /* 確定できないスロットは推測で埋めず「？」表示にし、候補名だけ添えて本人確認を取る */
+  var nameHtml = isUncertain
+    ? '？<span class="sub-name">候補：' + esc(m[0]) + "</span>"
+    : esc(parts[0]) + (parts.length > 1
+        ? '<span class="sub-name">：' + esc(parts.slice(1).join("：")) + "</span>" : "");
+  var flag = isHit ? '<span class="flag">選択中</span>'
+    : isSub ? '<span class="flag">代替</span>'
+    : isNr ? '<span class="flag">未育成</span>'
+    : isUncertain ? '<span class="flag">要確認</span>' : "";
+  var note = ch.slotNote ? '<div class="note">' + esc(ch.slotNote) + "</div>" : "";
+  return '<div class="tile' + (isSub ? " is-sub" : "") + (isNr ? " is-nr" : "") + (isHit ? " is-hit" : "")
+    + (isUncertain && !isHit ? " is-uncertain" : "")
+    + '" style="--tc:' + color + '">' + flag
+    + '<div class="pos"><span>' + pos + '番</span><span class="burst">' + esc(ch.burst) + "</span></div>"
+    + '<div class="cname">' + nameHtml + "</div>" + note + "</div>";
+}
+
+function setText(set, boss){
+  var lines = ["【" + boss.month + " " + boss.name + "（弱点：" + ELEM[boss.weak].label + "）】おすすめ編成"];
+  set.squads.forEach(function(c, i){
+    lines.push("SQUAD " + (i + 1) + "：" + c.names.join(" / ")
+      + (c.subInfo ? "（" + c.subInfo.from + "→" + c.subInfo.to + " 代替）" : ""));
+  });
+  for (var i = set.squads.length; i < 5; i++)
+    lines.push("SQUAD " + (i + 1) + "：編成データ不足");
+  return lines.join("\n");
+}
+
+/* ===== ボス選択だけでおすすめPTを表示（ノスタルジアはTOP5人のPT） ===== */
+function fmtNum(n){ return n.toLocaleString("ja-JP"); }
+function fmtOku(n){ return (Math.round(n / 10000000) / 10).toLocaleString("ja-JP", { minimumFractionDigits:1 }) + "億"; }
+
+/* おすすめPTの候補。ノスタルジアはTOP5実績＋登録編成。
+   登録編成 s01〜s05 はつばさ実績と同一のため、ノスタルジアでは重複表示を避けて除く。 */
+function finderPool(){
+  var boss = currentBoss();
+  var pool = [];
+  if (boss.id === "nostalgia"){
+    NOSTALGIA_TOP5.concat(NOSTALGIA_REF).forEach(function(p){
+      if (!p.squads) return;
+      var isRef = NOSTALGIA_REF.indexOf(p) >= 0;
+      p.squads.forEach(function(s){
+        pool.push({ source:"top5", player:p.name, playerRank:p.rank, squadNo:s.no,
+          score:s.score, names:s.members.slice(), uncertain:s.uncertain || [],
+          label:(isRef ? "参考 " : "TOP" + p.rank + " ") + p.name + " SQUAD " + s.no });
+      });
+    });
+  }
+  partiesOf(boss.weak).forEach(function(p, i){
+    if (boss.id === "nostalgia" && ["s01","s02","s03","s04","s05"].indexOf(p.id) >= 0) return;
+    pool.push({ source:"reg", party:p, rank:i + 1,
+      names:p.members.map(function(m){ return m[0]; }), label:p.name });
+  });
+  return pool;
+}
+
+function finderTiles(names, hitName, uncertain){
+  return '<div class="tiles">' + names.map(function(n, j){
+    return tileHtml({ subInfo:null, uncertain:uncertain || [] }, [n], j + 1, hitName);
+  }).join("") + "</div>";
+}
+
+function finderSquadHtml(item, hitName){
+  var badges = item.source === "top5"
+    ? '<span class="badge idx">実績PT</span><span class="squad-score">' + fmtOku(item.score)
+      + '</span><span class="badge">' + fmtNum(item.score) + "</span>"
+    : (item.party.index != null
+        ? '<span class="badge idx">相対火力指数 ' + item.party.index + "</span>"
+        : '<span class="badge">登録編成 優先度 ' + item.rank + "位</span>");
+  return '<div class="squad"><div class="squad-head">'
+    + '<span class="squad-no">' + (item.source === "top5" ? "SQUAD " + item.squadNo : "PT") + "</span>"
+    + '<span class="squad-name">' + esc(item.label) + "</span>" + badges + "</div>"
+    + finderTiles(item.names, hitName, item.uncertain) + "</div>";
+}
+
+function renderRecommended(){
+  var boss = currentBoss();
+  var pool = finderPool();
+  var note = $("finderNote");
+  var box = $("finderResults");
+
+  if (boss.id === "nostalgia"){
+    note.innerHTML = "<b>ノスタルジア全体TOP5人</b>（投稿分18人の全体順位）のPTと参考記録です。";
+    function playerHtml(p, isRef){
+      var head = '<div class="player-head"><span class="player-rank">'
+        + (isRef ? "参考 " + p.rank + "位" : "TOP " + p.rank) + "</span>"
+        + '<span class="player-name">' + esc(p.name) + "</span>"
+        + '<span class="player-score"><span class="oku">' + fmtOku(p.total) + '</span>'
+        + '<span class="full">' + fmtNum(p.total) + "</span></span></div>";
+      var body = p.squads
+        ? p.squads.map(function(s){
+            return finderSquadHtml({ source:"top5", player:p.name, playerRank:p.rank,
+              squadNo:s.no, score:s.score, names:s.members, uncertain:s.uncertain || [],
+              label:"SQUAD " + s.no }, null);
+          }).join("")
+        : '<div class="pt-unknown"><b>PT未入手</b>：戦闘履歴スクショが未入手のため、編成は表示できません（推測では作りません）。</div>';
+      if (p.squads){
+        var sum = p.squads.reduce(function(a, s){ return a + s.score; }, 0);
+        if (sum !== p.total)
+          body += '<p class="record-note">PTは<b>途中記録</b>の戦闘履歴です（5部隊合計 <b>'
+            + fmtOku(sum) + "</b>）。最終スコア " + fmtOku(p.total)
+            + " とは分けて表示しています。</p>";
+        else
+          body += '<p class="record-note">PTは<b>最終記録</b>の戦闘履歴です（5部隊合計 <b>'
+            + fmtOku(sum) + "</b>、最終スコアと一致）。</p>";
+      }
+      return '<section class="player' + (!isRef && p.rank === 1 ? " first" : "") + '">' + head + body + "</section>";
+    }
+    box.innerHTML = '<div class="top5">'
+      + NOSTALGIA_TOP5.map(function(p){ return playerHtml(p, false); }).join("")
+      + '<h3 class="ref-head">参考記録（TOP5外・戦闘履歴入手分）</h3>'
+      + NOSTALGIA_REF.map(function(p){ return playerHtml(p, true); }).join("")
+      + "</div>";
+    return;
+  }
+
+  /* 12月以外はいったん参考PTなし（2026-12-25本人指示）。登録編成データは消さず、表示だけ止める */
+  note.innerHTML = "<b>" + esc(boss.month) + " " + esc(boss.name) + "（弱点：" + ELEM[boss.weak].label
+    + "）</b>は、いったん参考PTなしです。";
+  box.innerHTML = '<div class="finder-empty"><b>参考PTなし</b><br>'
+    + 'EXレイドの参考になるため、12月以外は参考PTを表示していません。'
+    + '参考PTがあるのは12月ノスタルジアだけです。</div>';
+}
+
+function renderResults(){
+  var boss = currentBoss();
+  if (boss.id !== "nostalgia"){
+    $("resultTitle").textContent = boss.month + " " + boss.name + "（弱点：" + ELEM[boss.weak].label + "）は参考PTなし";
+    $("resultDesc").textContent = "12月以外はいったん参考PTなしです。5PTセット候補も表示しません。";
+    $("results").innerHTML = '<div class="empty-result"><b>参考PTなし</b><br>'
+      + '12月ノスタルジアを選ぶと、全体TOP5人のPT・参考記録と5PTセット候補が表示されます。</div>';
+    return;
+  }
+  $("resultDesc").textContent = "登録編成の優先順位（指数がある編成は指数）をもとに、キャラが重複しない組み合わせの中で合計が最も高くなる順です。代替キャラ入りの編成も候補に入ります。";
+  $("resultTitle").textContent = boss.month + " " + boss.name + "（弱点：" + ELEM[boss.weak].label + "）のおすすめ編成（5PT × 3セット）";
+  var cands = buildCandidates(boss.weak);
+  var sets = solveSets(cands);
+  var box = $("results");
+  if (!sets.length){
+    box.innerHTML = '<div class="empty-result">このボスでは組める編成がありません。'
+      + '別のボスを選んでください。</div>';
+    return;
+  }
+  box.innerHTML = sets.map(function(set, si){
+    var squads = set.squads.map(function(c, i){
+      var badges = (c.party.index != null
+          ? '<span class="badge idx">相対火力指数 ' + c.party.index + "</span>"
+          : '<span class="badge">優先度 ' + c.rank + "位</span>")
+        + (c.subInfo ? '<span class="badge sub">代替：' + esc(c.subInfo.from)
+            + " → " + esc(c.subInfo.to) + "</span>" : "")
+        + (c.nrCount ? '<span class="badge nr">未育成入り ' + c.nrCount + "人</span>" : "");
+      return '<div class="squad"><div class="squad-head">'
+        + '<span class="squad-no">SQUAD ' + (i + 1) + "</span>"
+        + '<span class="squad-name">' + esc(c.party.name) + "</span>" + badges + "</div>"
+        + '<div class="tiles">'
+        + c.members.map(function(m, j){ return tileHtml(c, m, j + 1); }).join("")
+        + "</div></div>";
+    }).join("");
+    for (var i = set.squads.length; i < 5; i++){
+      squads += '<div class="squad empty"><b>SQUAD ' + (i + 1)
+        + '：編成データ不足</b><br>登録編成だけでは、キャラ重複なしでここまで組めません。'
+        + 'この弱点の編成が追加されると埋まります。</div>';
+    }
+    var notes = placementNotes(set);
+    var fill = set.squads.length === 5
+      ? "<b>5PT</b> すべて編成可能"
+      : '<span class="short">' + set.squads.length + "PT</span> まで編成可能（残り "
+        + (5 - set.squads.length) + "PTはデータ不足）";
+    return '<section class="set' + (si === 0 ? " first" : "") + '">'
+      + '<div class="set-head"><span class="set-rank">第' + (si + 1) + '候補</span>'
+      + '<span class="fill">' + fill + "</span>"
+      + '<button type="button" class="copy-btn" data-copy="' + si + '">このセットをコピー</button></div>'
+      + squads
+      + (notes.length ? '<p class="set-notes">⚠ 配置注意：' + notes.map(esc).join("<br>") + "</p>" : "")
+      + "</section>";
+  }).join("");
+
+  box.querySelectorAll("[data-copy]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var text = setText(sets[Number(btn.getAttribute("data-copy"))], boss);
+      function done(){
+        btn.textContent = "コピーしました";
+        btn.classList.add("done");
+        setTimeout(function(){
+          btn.textContent = "このセットをコピー";
+          btn.classList.remove("done");
+        }, 1600);
+      }
+      function fallback(){
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); done(); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else fallback();
+    });
+  });
+}
+
+function renderBosses(){
+  $("bossGrid").innerHTML = BOSSES.map(function(b){
+    var e = ELEM[b.weak];
+    return '<button type="button" class="boss" data-boss="' + b.id
+      + '" aria-pressed="' + (state.bossId === b.id) + '">'
+      + '<span class="btop"><span class="month">' + esc(b.month) + "</span>"
+      + '<span class="weak" style="background:' + e.color + '">弱点：' + e.label + "</span></span>"
+      + '<span class="bname">' + esc(b.name) + "</span>"
+      + '<span class="bmeta">' + (b.id === "nostalgia" ? "全体TOP5・参考記録表示" : "参考PTなし") + "</span>"
+      + "</button>";
+  }).join("");
+  $("bossGrid").querySelectorAll(".boss").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      state.bossId = btn.getAttribute("data-boss");
+      renderBosses(); renderRecommended(); renderResults();
+    });
+  });
+}
+
+renderBosses();
+renderRecommended();
+renderResults();
+</script>
+</body>
+</html>
